@@ -7,6 +7,15 @@
 
 /*
  * Lab4: 进程间通信实验
+ * 
+ * 实验目标：
+ * 1. 理解信号量的P、V操作
+ * 2. 实现生产者-消费者问题
+ * 3. 实现哲学家就餐问题
+ * 4. 实现读者-写者问题
+ * 
+ * 请在标有 TODO 的地方完成代码实现
+ * 
  * 实现思路：
  * 1. 信号量：用于进程同步，实现P(wait)和V(signal)操作
  * 2. 共享内存：多个进程共享的内存区域
@@ -101,33 +110,22 @@ void init_semaphore(Semaphore* sem, int value, const char* name) {
 void semaphore_wait(Semaphore* sem, int process_id) {
     printf("进程 %d 对信号量 %s 执行P操作", process_id, sem->name);
     
-    if (sem->value > 0) {
-        sem->value--;
-        printf("，成功获取资源，信号量值: %d\n", sem->value);
-    } else {
-        // 加入等待队列
-        sem->wait_queue[sem->wait_count] = process_id;
-        sem->wait_count++;
-        printf("，资源不足，进程阻塞（等待队列长度: %d）\n", sem->wait_count);
-    }
+    // TODO: 实现P操作
+    // 如果信号量值 > 0，则减1并继续执行
+    // 如果信号量值 <= 0，则将进程加入等待队列并阻塞
+    
+    printf("，P操作待实现\n");
 }
 
 // V操作（信号）
 void semaphore_signal(Semaphore* sem, int process_id) {
     printf("进程 %d 对信号量 %s 执行V操作", process_id, sem->name);
     
-    if (sem->wait_count > 0) {
-        // 唤醒等待进程
-        int waken_process = sem->wait_queue[0];
-        for (int i = 0; i < sem->wait_count - 1; i++) {
-            sem->wait_queue[i] = sem->wait_queue[i + 1];
-        }
-        sem->wait_count--;
-        printf("，唤醒进程 %d（等待队列长度: %d）\n", waken_process, sem->wait_count);
-    } else {
-        sem->value++;
-        printf("，释放资源，信号量值: %d\n", sem->value);
-    }
+    // TODO: 实现V操作
+    // 如果有等待进程，则唤醒一个等待进程
+    // 如果没有等待进程，则将信号量值加1
+    
+    printf("，V操作待实现\n");
 }
 
 // 初始化IPC系统
@@ -191,69 +189,41 @@ void init_ipc_system() {
 void producer(int producer_id, int item) {
     printf("\n--- 生产者 %d 生产物品 %d ---\n", producer_id, item);
     
-    // 等待空缓冲区
-    semaphore_wait(shared_buffer.empty, producer_id);
+    // TODO: 实现生产者逻辑
+    // 1. 等待空缓冲区 (P操作 empty信号量)
+    // 2. 获取互斥锁 (P操作 mutex信号量)
+    // 3. 将物品放入缓冲区
+    // 4. 释放互斥锁 (V操作 mutex信号量)
+    // 5. 通知有新物品 (V操作 full信号量)
     
-    // 获取互斥锁
-    semaphore_wait(shared_buffer.mutex, producer_id);
-    
-    // 临界区：将物品放入缓冲区
-    shared_buffer.buffer[shared_buffer.in] = item;
-    printf("生产者 %d 将物品 %d 放入位置 %d\n", producer_id, item, shared_buffer.in);
-    shared_buffer.in = (shared_buffer.in + 1) % BUFFER_SIZE;
-    shared_buffer.count++;
-    
-    // 释放互斥锁
-    semaphore_signal(shared_buffer.mutex, producer_id);
-    
-    // 通知有新物品
-    semaphore_signal(shared_buffer.full, producer_id);
-    
-    printf("缓冲区当前物品数: %d\n", shared_buffer.count);
+    printf("生产者逻辑待实现\n");
 }
 
 // 消费者操作
 void consumer(int consumer_id) {
     printf("\n--- 消费者 %d 开始消费 ---\n", consumer_id);
     
-    // 等待有物品可消费
-    semaphore_wait(shared_buffer.full, consumer_id);
+    // TODO: 实现消费者逻辑
+    // 1. 等待有物品可消费 (P操作 full信号量)
+    // 2. 获取互斥锁 (P操作 mutex信号量)
+    // 3. 从缓冲区取出物品
+    // 4. 释放互斥锁 (V操作 mutex信号量)
+    // 5. 通知有空缓冲区 (V操作 empty信号量)
     
-    // 获取互斥锁
-    semaphore_wait(shared_buffer.mutex, consumer_id);
-    
-    // 临界区：从缓冲区取出物品
-    int item = shared_buffer.buffer[shared_buffer.out];
-    printf("消费者 %d 从位置 %d 取出物品 %d\n", consumer_id, shared_buffer.out, item);
-    shared_buffer.out = (shared_buffer.out + 1) % BUFFER_SIZE;
-    shared_buffer.count--;
-    
-    // 释放互斥锁
-    semaphore_signal(shared_buffer.mutex, consumer_id);
-    
-    // 通知有空缓冲区
-    semaphore_signal(shared_buffer.empty, consumer_id);
-    
-    printf("缓冲区当前物品数: %d\n", shared_buffer.count);
+    printf("消费者逻辑待实现\n");
 }
 
 // 哲学家拿筷子
 void pickup_chopsticks(int philosopher_id) {
     printf("\n--- 哲学家 %d 尝试拿筷子 ---\n", philosopher_id);
     
-    philosophers[philosopher_id].state = HUNGRY;
-    printf("哲学家 %d 感到饥饿\n", philosopher_id);
+    // TODO: 实现哲学家拿筷子逻辑
+    // 1. 设置状态为HUNGRY
+    // 2. 获取左筷子 (P操作)
+    // 3. 获取右筷子 (P操作)
+    // 4. 设置状态为EATING
     
-    // 拿左筷子
-    semaphore_wait(philosophers[philosopher_id].chopsticks[0], philosopher_id);
-    printf("哲学家 %d 拿起左筷子\n", philosopher_id);
-    
-    // 拿右筷子
-    semaphore_wait(philosophers[philosopher_id].chopsticks[1], philosopher_id);
-    printf("哲学家 %d 拿起右筷子\n", philosopher_id);
-    
-    philosophers[philosopher_id].state = EATING;
-    printf("哲学家 %d 开始进餐\n", philosopher_id);
+    printf("哲学家拿筷子逻辑待实现\n");
 }
 
 // 哲学家放筷子
@@ -277,29 +247,16 @@ void putdown_chopsticks(int philosopher_id) {
 void reader_process(int reader_id) {
     printf("\n--- 读者 %d 开始读取 ---\n", reader_id);
     
-    // 更新读者计数
-    semaphore_wait(shared_resource.read_mutex, reader_id);
-    shared_resource.reader_count++;
-    if (shared_resource.reader_count == 1) {
-        // 第一个读者需要等待写者完成
-        semaphore_wait(shared_resource.write_mutex, reader_id);
-    }
-    semaphore_signal(shared_resource.read_mutex, reader_id);
+    // TODO: 实现读者逻辑
+    // 1. 获取读者计数锁
+    // 2. 增加读者计数，如果是第一个读者则获取写锁
+    // 3. 释放读者计数锁
+    // 4. 执行读操作
+    // 5. 获取读者计数锁
+    // 6. 减少读者计数，如果是最后一个读者则释放写锁
+    // 7. 释放读者计数锁
     
-    // 读取共享数据
-    printf("读者 %d 读取数据: %d（当前读者数: %d）\n", 
-           reader_id, shared_resource.data, shared_resource.reader_count);
-    
-    // 更新读者计数
-    semaphore_wait(shared_resource.read_mutex, reader_id);
-    shared_resource.reader_count--;
-    if (shared_resource.reader_count == 0) {
-        // 最后一个读者离开，允许写者进入
-        semaphore_signal(shared_resource.write_mutex, reader_id);
-    }
-    semaphore_signal(shared_resource.read_mutex, reader_id);
-    
-    printf("读者 %d 完成读取\n", reader_id);
+    printf("读者逻辑待实现\n");
 }
 
 // 写者操作

@@ -7,6 +7,15 @@
 
 /*
  * Lab5: 设备管理与I/O实验
+ * 
+ * 实验目标：
+ * 1. 实现磁盘调度算法（FCFS、SSTF、SCAN）
+ * 2. 实现缓冲区管理和LRU替换
+ * 3. 理解设备管理和中断处理
+ * 4. 比较不同调度算法的性能
+ * 
+ * 请在标有 TODO 的地方完成代码实现
+ * 
  * 实现思路：
  * 1. 磁盘调度算法：FCFS、SSTF、SCAN、C-SCAN等算法的实现和比较
  * 2. 设备管理：设备分配、释放、状态管理
@@ -164,83 +173,28 @@ void create_io_request(int process_id, IORequestType type, int track, int sector
 int fcfs_scheduling(Device* device, IORequest requests[], int count) {
     printf("\n=== FCFS磁盘调度算法 ===\n");
     
-    int total_seek_time = 0;
-    int current_position = device->current_track;
+    // TODO: 实现FCFS（先来先服务）调度算法
+    // 1. 按照请求到达的顺序依次处理
+    // 2. 计算每次移动的寻道距离
+    // 3. 累计总寻道时间
+    // 4. 更新磁头当前位置
     
-    printf("初始磁头位置: %d\n", current_position);
-    printf("访问序列: ");
-    
-    for (int i = 0; i < count; i++) {
-        if (!requests[i].completed) {
-            int seek_distance = abs(requests[i].track_number - current_position);
-            total_seek_time += seek_distance;
-            current_position = requests[i].track_number;
-            
-            printf("%d ", current_position);
-            
-            requests[i].start_time = current_time;
-            requests[i].completion_time = current_time + seek_distance + 1;
-            requests[i].completed = true;
-        }
-    }
-    
-    printf("\n总寻道距离: %d\n", total_seek_time);
-    printf("平均寻道距离: %.2f\n", (double)total_seek_time / count);
-    
-    device->current_track = current_position;
-    device->total_seek_time += total_seek_time;
-    device->requests_served += count;
-    
-    return total_seek_time;
+    printf("FCFS调度算法待实现\n");
+    return 0; // 学生需要返回实际的寻道时间
 }
 
 // SSTF磁盘调度算法（最短寻道时间优先）
 int sstf_scheduling(Device* device, IORequest requests[], int count) {
     printf("\n=== SSTF磁盘调度算法 ===\n");
     
-    int total_seek_time = 0;
-    int current_position = device->current_track;
-    bool visited[MAX_IO_REQUESTS] = {false};
+    // TODO: 实现SSTF（最短寻道时间优先）调度算法
+    // 1. 每次选择距离当前磁头位置最近的请求
+    // 2. 使用visited数组标记已处理的请求
+    // 3. 计算寻道距离并更新磁头位置
+    // 4. 重复直到所有请求处理完毕
     
-    printf("初始磁头位置: %d\n", current_position);
-    printf("访问序列: ");
-    
-    for (int i = 0; i < count; i++) {
-        int min_distance = DISK_TRACKS + 1;
-        int next_request = -1;
-        
-        // 找到最近的未访问请求
-        for (int j = 0; j < count; j++) {
-            if (!visited[j] && !requests[j].completed) {
-                int distance = abs(requests[j].track_number - current_position);
-                if (distance < min_distance) {
-                    min_distance = distance;
-                    next_request = j;
-                }
-            }
-        }
-        
-        if (next_request != -1) {
-            visited[next_request] = true;
-            total_seek_time += min_distance;
-            current_position = requests[next_request].track_number;
-            
-            printf("%d ", current_position);
-            
-            requests[next_request].start_time = current_time;
-            requests[next_request].completion_time = current_time + min_distance + 1;
-            requests[next_request].completed = true;
-        }
-    }
-    
-    printf("\n总寻道距离: %d\n", total_seek_time);
-    printf("平均寻道距离: %.2f\n", (double)total_seek_time / count);
-    
-    device->current_track = current_position;
-    device->total_seek_time += total_seek_time;
-    device->requests_served += count;
-    
-    return total_seek_time;
+    printf("SSTF调度算法待实现\n");
+    return 0; // 学生需要返回实际的寻道时间
 }
 
 // SCAN磁盘调度算法（电梯算法）
@@ -333,35 +287,13 @@ int scan_scheduling(Device* device, IORequest requests[], int count, bool direct
 
 // 分配缓冲区
 int allocate_buffer(int process_id) {
-    // 查找空闲缓冲区
-    for (int i = 0; i < BUFFER_POOL_SIZE; i++) {
-        if (!buffer_pool[i].occupied) {
-            buffer_pool[i].occupied = true;
-            buffer_pool[i].process_id = process_id;
-            buffer_pool[i].last_access = current_time;
-            printf("为进程 %d 分配缓冲区 %d\n", process_id, i);
-            return i;
-        }
-    }
+    // TODO: 实现缓冲区分配算法
+    // 1. 首先查找空闲缓冲区
+    // 2. 如果没有空闲缓冲区，使用LRU算法选择替换的缓冲区
+    // 3. 更新缓冲区的占用状态和最后访问时间
     
-    // 没有空闲缓冲区，使用LRU替换
-    int lru_buffer = 0;
-    time_t oldest_time = buffer_pool[0].last_access;
-    
-    for (int i = 1; i < BUFFER_POOL_SIZE; i++) {
-        if (buffer_pool[i].last_access < oldest_time) {
-            oldest_time = buffer_pool[i].last_access;
-            lru_buffer = i;
-        }
-    }
-    
-    printf("缓冲区已满，使用LRU替换缓冲区 %d（原进程 %d）\n", 
-           lru_buffer, buffer_pool[lru_buffer].process_id);
-    
-    buffer_pool[lru_buffer].process_id = process_id;
-    buffer_pool[lru_buffer].last_access = current_time;
-    
-    return lru_buffer;
+    printf("缓冲区分配算法待实现\n");
+    return -1; // 学生需要返回实际分配的缓冲区ID
 }
 
 // 释放缓冲区

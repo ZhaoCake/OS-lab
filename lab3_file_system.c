@@ -6,6 +6,15 @@
 
 /*
  * Lab3: 文件系统实验
+ * 
+ * 实验目标：
+ * 1. 实现FAT文件分配表
+ * 2. 实现文件和目录的创建、删除
+ * 3. 实现磁盘空间管理
+ * 4. 理解文件系统的基本原理
+ * 
+ * 请在标有 TODO 的地方完成代码实现
+ * 
  * 实现思路：
  * 1. FAT文件分配表：使用数组模拟磁盘块链式分配，每个块指向下一个块
  * 2. 目录管理：使用简单的目录表结构，存储文件名和起始块号
@@ -137,91 +146,28 @@ int create_file(const char* filename, int file_size) {
     printf("\n=== 创建文件 ===\n");
     printf("文件名: %s, 大小: %d 字节\n", filename, file_size);
     
-    // 检查文件名长度
-    if (strlen(filename) >= MAX_FILENAME) {
-        printf("错误：文件名过长\n");
-        return -1;
-    }
+    // TODO: 检查文件名长度是否超过限制
     
-    // 检查文件是否已存在
-    if (find_file_in_directory(filename) != -1) {
-        printf("错误：文件 %s 已存在\n", filename);
-        return -1;
-    }
+    // TODO: 检查文件是否已存在
+    // 提示：调用find_file_in_directory函数
     
-    // 检查目录是否已满
-    int dir_index = find_free_directory_entry();
-    if (dir_index == -1) {
-        printf("错误：目录已满\n");
-        return -1;
-    }
+    // TODO: 查找空闲的目录项
+    // 提示：调用find_free_directory_entry函数
     
-    // 计算需要的块数
-    int blocks_needed = (file_size + BLOCK_SIZE - 1) / BLOCK_SIZE;
-    if (blocks_needed == 0) {
-        blocks_needed = 1; // 至少分配一个块
-    }
+    // TODO: 计算需要的块数
+    // 提示：file_size除以BLOCK_SIZE，向上取整
     
-    printf("需要分配 %d 个块\n", blocks_needed);
+    // TODO: 检查是否有足够的空闲块
+    // 提示：遍历free_block_bitmap统计空闲块数量
     
-    // 检查是否有足够的空闲块
-    int free_blocks = 0;
-    for (int i = ROOT_DIR_BLOCKS; i < DISK_SIZE; i++) {
-        if (free_block_bitmap[i]) {
-            free_blocks++;
-        }
-    }
+    // TODO: 分配磁盘块
+    // 提示：使用allocate_block函数分配第一个块，然后分配后续块建立FAT链
     
-    if (free_blocks < blocks_needed) {
-        printf("错误：磁盘空间不足（需要 %d 块，可用 %d 块）\n", 
-               blocks_needed, free_blocks);
-        return -1;
-    }
+    // TODO: 创建目录项
+    // 提示：设置filename、file_size、start_block、in_use等字段
     
-    // 分配第一个块
-    int start_block = allocate_block();
-    if (start_block == -1) {
-        printf("错误：无法分配起始块\n");
-        return -1;
-    }
-    
-    printf("分配起始块: %d\n", start_block);
-    
-    // 分配后续块并建立FAT链
-    int current_block = start_block;
-    for (int i = 1; i < blocks_needed; i++) {
-        int next_block = allocate_block();
-        if (next_block == -1) {
-            printf("错误：分配第 %d 个块失败\n", i + 1);
-            // 释放已分配的块
-            current_block = start_block;
-            while (current_block != FAT_END_MARK) {
-                int next = fat_table[current_block];
-                free_block(current_block);
-                current_block = next;
-            }
-            return -1;
-        }
-        
-        fat_table[current_block] = next_block;  // 建立链接
-        current_block = next_block;
-        printf("分配块: %d，链接到前一块\n", next_block);
-    }
-    
-    // 更新目录条目
-    FileEntry* entry = &directory[dir_index];
-    strcpy(entry->filename, filename);
-    entry->start_block = start_block;
-    entry->file_size = file_size;
-    entry->create_time = time(NULL);
-    entry->modify_time = time(NULL);
-    entry->is_directory = false;
-    entry->in_use = true;
-    
-    total_files++;
-    
-    printf("文件 %s 创建成功，起始块: %d\n", filename, start_block);
-    return 0;
+    printf("文件创建失败\n");
+    return -1; // 学生需要实现成功的逻辑
 }
 
 // 删除文件

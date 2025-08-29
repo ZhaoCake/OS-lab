@@ -6,11 +6,14 @@
 
 /*
  * Lab2: 进程管理实验
- * 实现思路：
- * 1. PCB（进程控制块）：保存进程的所有信息，包括状态、优先级、时间片等
- * 2. 进程队列：使用链表实现就绪队列、阻塞队列
- * 3. 时间片轮转调度：每个进程分配固定时间片，用完后放到队列末尾
- * 4. 进程状态转换：就绪->运行->阻塞->就绪 的状态机制
+ * 
+ * 实验目标：
+ * 1. 实现进程控制块（PCB）管理
+ * 2. 实现时间片轮转调度算法
+ * 3. 实现进程状态转换
+ * 4. 计算进程调度性能指标
+ * 
+ * 请在标有 TODO 的地方完成代码实现
  */
 
 #define MAX_PROCESSES 20       // 最大进程数
@@ -113,20 +116,14 @@ bool is_queue_empty(ProcessQueue* queue) {
 void init_process_system() {
     printf("=== 初始化进程管理系统 ===\n");
     
-    // 初始化队列
-    init_queue(&ready_queue);
-    init_queue(&blocked_queue);
+    // TODO: 初始化就绪队列和阻塞队列
+    // 调用 init_queue() 函数初始化两个队列
     
-    // 初始化进程数组
-    for (int i = 0; i < MAX_PROCESSES; i++) {
-        processes[i].pid = -1;
-        processes[i].state = NEW;
-        processes[i].completed = false;
-    }
+    // TODO: 初始化进程数组
+    // 将所有进程的pid设为-1，状态设为NEW，completed设为false
     
-    current_process = NULL;
-    process_count = 0;
-    current_time = 0;
+    // TODO: 初始化全局变量
+    // current_process = ?; process_count = ?; current_time = ?;
     
     printf("进程管理系统初始化完成\n");
     printf("最大进程数: %d\n", MAX_PROCESSES);
@@ -156,7 +153,8 @@ int create_process(const char* name, int burst_time, int priority) {
         return -1;
     }
     
-    // 初始化PCB
+    // TODO: 初始化PCB (进程控制块)
+    // 设置进程的各种属性：PID、名称、状态、时间等
     PCB* new_process = &processes[index];
     new_process->pid = next_pid++;
     strcpy(new_process->name, name);
@@ -178,7 +176,8 @@ int create_process(const char* name, int burst_time, int priority) {
     printf("  执行时间: %d\n", new_process->burst_time);
     printf("  优先级: %d\n", new_process->priority);
     
-    // 将新进程放入就绪队列
+    // TODO: 将新进程放入就绪队列
+    // 修改进程状态为READY，然后加入就绪队列
     new_process->state = READY;
     enqueue(&ready_queue, new_process);
     printf("进程 %d (%s) 已加入就绪队列\n", new_process->pid, new_process->name);
@@ -188,39 +187,19 @@ int create_process(const char* name, int burst_time, int priority) {
 
 // 进程调度器 - 时间片轮转算法
 void scheduler() {
-    // 思路：
-    // 1. 如果当前没有运行进程，从就绪队列选择一个
-    // 2. 如果当前进程时间片用完，切换到就绪队列末尾
-    // 3. 如果当前进程执行完毕，标记为终止状态
+    // TODO: 实现时间片轮转调度算法
     
-    // 检查当前进程是否需要切换
-    if (current_process != NULL) {
-        if (current_process->remaining_time <= 0) {
-            // 进程执行完毕
-            printf("进程 %d (%s) 执行完毕\n", 
-                   current_process->pid, current_process->name);
-            current_process->state = TERMINATED;
-            current_process->completed = true;
-            current_process->turnaround_time = current_time - current_process->arrival_time;
-            current_process = NULL;
-        } else if (current_process->time_slice_remaining <= 0) {
-            // 时间片用完，重新调度
-            printf("进程 %d (%s) 时间片用完，重新调度\n", 
-                   current_process->pid, current_process->name);
-            current_process->state = READY;
-            current_process->time_slice_remaining = TIME_SLICE;
-            enqueue(&ready_queue, current_process);
-            current_process = NULL;
-        }
-    }
+    // TODO: 检查当前进程是否需要切换
+    // 1. 如果进程执行完毕（remaining_time <= 0）
+    //    - 设置状态为TERMINATED，completed为true
+    //    - 计算周转时间，当前进程设为NULL
     
-    // 从就绪队列选择下一个进程
-    if (current_process == NULL && !is_queue_empty(&ready_queue)) {
-        current_process = dequeue(&ready_queue);
-        current_process->state = RUNNING;
-        printf("调度进程 %d (%s) 开始运行\n", 
-               current_process->pid, current_process->name);
-    }
+    // 2. 如果时间片用完（time_slice_remaining <= 0）
+    //    - 重置时间片，状态改为READY
+    //    - 放回就绪队列，当前进程设为NULL
+    
+    // TODO: 从就绪队列选择下一个进程
+    // 如果当前无运行进程且就绪队列不为空，则调度新进程
 }
 
 // 执行一个时间单位
@@ -228,14 +207,16 @@ void execute_time_unit() {
     current_time++;
     printf("\n--- 时间 %d ---\n", current_time);
     
-    // 更新就绪队列中进程的等待时间
+    // TODO: 更新就绪队列中进程的等待时间
+    // 遍历就绪队列，为每个等待进程的waiting_time加1
     ProcessNode* node = ready_queue.front;
     while (node != NULL) {
         node->process->waiting_time++;
         node = node->next;
     }
     
-    // 执行当前进程
+    // TODO: 执行当前进程
+    // 如果有运行进程，减少剩余时间和时间片
     if (current_process != NULL) {
         printf("执行进程 %d (%s)，剩余时间: %d，剩余时间片: %d\n",
                current_process->pid, current_process->name,
@@ -247,7 +228,7 @@ void execute_time_unit() {
         printf("CPU空闲\n");
     }
     
-    // 调用调度器
+    // TODO: 调用调度器检查是否需要切换进程
     scheduler();
 }
 

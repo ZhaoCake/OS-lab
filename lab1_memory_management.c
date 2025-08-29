@@ -5,11 +5,14 @@
 
 /*
  * Lab1: 内存管理实验
- * 实现思路：
- * 1. 段页式存储管理：将虚拟地址分为段号、页号、页内偏移三部分
- * 2. 段表：存储每个段的起始页表地址和段长度
- * 3. 页表：存储页号到物理页框号的映射
- * 4. FIFO页面置换：使用队列记录页面访问顺序，淘汰最先进入的页面
+ * 
+ * 实验目标：
+ * 1. 实现段页式存储管理
+ * 2. 实现虚拟地址到物理地址的转换
+ * 3. 实现FIFO页面置换算法
+ * 4. 实现内存分配与释放
+ * 
+ * 请在标有 TODO 的地方完成代码实现
  */
 
 #define MAX_SEGMENTS 16        // 最大段数
@@ -60,52 +63,38 @@ int free_frame_count = MAX_PHYSICAL_FRAMES;
 void init_memory_system() {
     printf("=== 初始化内存管理系统 ===\n");
     
-    // 初始化段表
-    for (int i = 0; i < MAX_SEGMENTS; i++) {
-        segment_table[i].page_table_base = i * MAX_PAGES_PER_SEGMENT;
-        segment_table[i].segment_length = 0;
-        segment_table[i].valid = false;
-    }
+    // TODO: 初始化页表，将所有页表项设为无效
+    // 提示：遍历page_table数组，设置valid为false，frame_number为-1
     
-    // 初始化页表
-    for (int i = 0; i < MAX_SEGMENTS; i++) {
-        for (int j = 0; j < MAX_PAGES_PER_SEGMENT; j++) {
-            page_tables[i][j].frame_number = -1;
-            page_tables[i][j].valid = false;
-            page_tables[i][j].referenced = false;
-            page_tables[i][j].modified = false;
-        }
-    }
+    // TODO: 初始化物理内存帧，将所有帧设为空闲
+    // 提示：遍历physical_memory数组，设置occupied为false
     
-    // 初始化物理页框
-    for (int i = 0; i < MAX_PHYSICAL_FRAMES; i++) {
-        physical_frames[i].allocated = false;
-        physical_frames[i].segment_id = -1;
-        physical_frames[i].page_id = -1;
-    }
+    // TODO: 初始化FIFO队列
+    // 提示：设置fifo_front和fifo_rear为0
     
     printf("内存系统初始化完成\n");
-    printf("物理页框总数: %d\n", MAX_PHYSICAL_FRAMES);
-    printf("页面大小: %d 字节\n", PAGE_SIZE);
     printf("最大段数: %d\n", MAX_SEGMENTS);
+    printf("物理内存: %d 帧\n", MAX_PHYSICAL_FRAMES);
 }
 
 // 分配物理页框
 int allocate_frame() {
-    for (int i = 0; i < MAX_PHYSICAL_FRAMES; i++) {
-        if (!physical_frames[i].allocated) {
-            physical_frames[i].allocated = true;
-            free_frame_count--;
-            return i;
-        }
-    }
-    return -1; // 无可用页框
+    // TODO: 实现页框分配算法
+    // 提示：遍历物理页框数组，找到第一个空闲的页框
+    
+    // TODO: 检查每个页框是否已分配
+    // 如果找到空闲页框，标记为已分配并返回页框号
+    
+    // TODO: 如果没有可用页框，返回-1
+    
+    return -1; // 学生需要实现具体逻辑
 }
 
 // FIFO页面置换算法
 int fifo_page_replacement() {
     printf("执行FIFO页面置换...\n");
     
+    // 检查FIFO队列是否为空
     if (fifo_head == NULL) {
         printf("FIFO队列为空，无法置换\n");
         return -1;
@@ -175,66 +164,65 @@ int create_segment(int segment_id, int page_count) {
 
 // 虚拟地址转换为物理地址
 int virtual_to_physical(int virtual_addr) {
-    // 思路：将虚拟地址拆分为段号、页号、页内偏移
-    // 1. 通过段表找到对应的页表
-    // 2. 通过页表找到物理页框号
-    // 3. 组合页框号和偏移得到物理地址
+    // TODO: 实现地址转换算法
+    // 提示：将虚拟地址拆分为段号、页号、页内偏移
     
-    int segment_id = (virtual_addr >> (PAGE_BITS + OFFSET_BITS)) & ((1 << SEGMENT_BITS) - 1);
-    int page_id = (virtual_addr >> OFFSET_BITS) & ((1 << PAGE_BITS) - 1);
-    int offset = virtual_addr & ((1 << OFFSET_BITS) - 1);
+    // TODO: 从虚拟地址中提取段号、页号、偏移
+    int segment_id = (virtual_addr >> (PAGE_BITS + OFFSET_BITS)) & ((1 << SEGMENT_BITS) - 1); // TODO: 提取段号
+    int page_id = (virtual_addr >> OFFSET_BITS) & ((1 << PAGE_BITS) - 1); // TODO: 提取页号
+    int offset = virtual_addr & ((1 << OFFSET_BITS) - 1); // TODO: 提取偏移
     
     printf("\n=== 地址转换 ===\n");
     printf("虚拟地址: 0x%X\n", virtual_addr);
     printf("段号: %d, 页号: %d, 偏移: %d\n", segment_id, page_id, offset);
     
-    // 检查段表
-    if (!segment_table[segment_id].valid) {
+    // TODO: 检查段表
+    if (!segment_table[segment_id].valid) { // TODO: 检查段是否有效
         printf("错误：段 %d 不存在\n", segment_id);
         return -1;
     }
     
-    if (page_id >= segment_table[segment_id].segment_length) {
+    if (page_id >= segment_table[segment_id].segment_length) { // TODO: 检查页号是否在段范围内
         printf("错误：页号 %d 超出段长度\n", page_id);
         return -1;
     }
     
-    // 检查页表
-    if (!page_tables[segment_id][page_id].valid) {
+    // TODO: 检查页表并处理页面缺失
+    if (!page_tables[segment_id][page_id].valid) { // TODO: 检查页面是否在内存中
         printf("页面缺失，正在分配物理页框...\n");
         
-        // 尝试分配新页框
+        // TODO: 尝试分配新页框
         int frame = allocate_frame();
         if (frame == -1) {
-            // 无空闲页框，执行页面置换
-            frame = fifo_page_replacement();
+            // TODO: 无空闲页框，执行页面置换
+            frame = fifo_page_replacement(); // TODO: 调用页面置换算法
             if (frame == -1) {
                 printf("错误：无法获取物理页框\n");
                 return -1;
             }
         }
         
-        // 更新页表
-        page_tables[segment_id][page_id].frame_number = frame;
-        page_tables[segment_id][page_id].valid = true;
-        page_tables[segment_id][page_id].referenced = true;
+        // TODO: 更新页表
+        page_tables[segment_id][page_id].frame_number = frame; // TODO: 修改这里
+        page_tables[segment_id][page_id].valid = true; // TODO: 修改这里
+        page_tables[segment_id][page_id].referenced = true; // TODO: 修改这里
         
-        // 更新物理页框信息
-        physical_frames[frame].segment_id = segment_id;
-        physical_frames[frame].page_id = page_id;
+        // TODO: 更新物理页框信息
+        physical_frames[frame].segment_id = segment_id; // TODO: 修改这里
+        physical_frames[frame].page_id = page_id; // TODO: 修改这里
         
-        // 添加到FIFO队列
-        add_to_fifo(frame);
+        // TODO: 添加到FIFO队列
+        add_to_fifo(frame); // TODO: 传入正确的参数
         
         printf("分配页框 %d 给段 %d 页 %d\n", frame, segment_id, page_id);
     } else {
-        // 页面已在内存中
-        page_tables[segment_id][page_id].referenced = true;
+        // TODO: 页面已在内存中，更新访问位
+        page_tables[segment_id][page_id].referenced = true; // TODO: 修改这里
         printf("页面已在内存中，页框号: %d\n", page_tables[segment_id][page_id].frame_number);
     }
     
-    // 计算物理地址
-    int physical_addr = (page_tables[segment_id][page_id].frame_number << OFFSET_BITS) | offset;
+    // TODO: 计算物理地址
+    int physical_addr = (page_tables[segment_id][page_id].frame_number << OFFSET_BITS) | offset; // TODO: 组合页框号和偏移得到物理地址
     printf("物理地址: 0x%X\n", physical_addr);
     
     return physical_addr;
